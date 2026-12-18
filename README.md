@@ -30,6 +30,14 @@ node bin/runstave.js run --manifest examples/partial-loop.json
 
 The second command exits with status 1 and logs `budget_exceeded`, `stagedBytes: 5`, and `outputBytes: null`. Running `result` with its ID fails and emits zero bytes on stdout. The test suite verifies that the SQLite output column stays empty after reopening the workspace.
 
+Find failed runs by their exact receipt status, even if newer successes have pushed them out of the default list.
+
+```sh
+node bin/runstave.js list --status budget_exceeded
+```
+
+The filter runs before the 100-row limit. Results are newest first. An unmatched status returns an empty array. Use `--status running` to find runs with no final receipt.
+
 Use Ctrl-C or send SIGTERM to cancel a running plugin. Use `--budget-ms` to reduce the manifest’s budget and `--workspace` to use a different private directory. The default is `.runstave` under the current directory.
 
 Read the [plugin author and operating guide](docs/plugins.md) for the ABI, runtime bounds, and recovery behavior.

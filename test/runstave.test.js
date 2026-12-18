@@ -208,3 +208,23 @@ test('workspace storage refuses shared directories and linked SQLite paths', (t)
   symlinkSync(join(workspace, 'different-target'), join(workspace, 'runs.sqlite'));
   assert.throws(() => new Audit(workspace), {code: 'unsafe_workspace'});
 });
+
+test('list filters by status before limiting history to 100 rows', async (t) => {
+  const workspace = temp(t);
+  const job = task('constant');
+  const audit = new Audit(workspace);
+  const id = audit.begin(job);
+  try {
+    audit.finish(id, await execute(job));
+    for (let i = 0; i < 101; i++) audit.begin(job);
+    assert.equal(audit.list().length, 100);
+    assert.equal(audit.list().some(row => row.id === id), false);
+    assert.deepEqual(audit.list('no_such_status'), []);
+  } finally {
+    audit.close();
+  }
+  const list = run('list', '--workspace', workspace, '--status', 'success');
+  assert.equal(list.status, 0);
+  assert.deepEqual(JSON.parse(list.stdout).map(row => row.id), [id]);
+  assert.equal(run('list', '--workspace', workspace, '--status', 'bad status').status, 1);
+});
