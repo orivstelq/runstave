@@ -8,7 +8,7 @@ const USAGE = `Runstave
 
   runstave run --manifest FILE [--input FILE] [--budget-ms N] [--workspace DIR]
   runstave inspect --id UUID [--workspace DIR]
-  runstave list [--workspace DIR]
+  runstave list [--status STATUS] [--workspace DIR]
   runstave result --id UUID [--workspace DIR]
 
 Run prints an audit receipt as JSON. Result writes only published bytes.
@@ -17,7 +17,7 @@ Default workspace: .runstave in the current directory.
 const fields = {
   run: ['manifest', 'input', 'budget-ms', 'workspace'],
   inspect: ['id', 'workspace'],
-  list: ['workspace'],
+  list: ['workspace', 'status'],
   result: ['id', 'workspace'],
 };
 
@@ -39,6 +39,9 @@ function parse(args) {
   if ((command === 'inspect' || command === 'result') && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(input.id ?? '')) {
     throw new RunError('usage', 'Supply a run UUID with --id.');
   }
+  if (input.status !== undefined && !/^[a-z][a-z0-9_]{0,63}$/.test(input.status)) {
+    throw new RunError('usage', 'Use a lowercase receipt status such as budget_exceeded.');
+  }
   return {command, input};
 }
 
@@ -53,7 +56,7 @@ async function main() {
     const audit = new Audit(work);
     try {
       if (command === 'result') process.stdout.write(audit.output(input.id));
-      else console.log(JSON.stringify(command === 'inspect' ? audit.inspect(input.id) : audit.list(), null, 2));
+      else console.log(JSON.stringify(command === 'inspect' ? audit.inspect(input.id) : audit.list(input.status), null, 2));
     } finally {
       audit.close();
     }
